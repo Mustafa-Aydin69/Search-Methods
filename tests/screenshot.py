@@ -28,6 +28,8 @@ def main() -> None:
         if len(sys.argv) > 3:
             window.algorithm_combo.setCurrentText(sys.argv[3])
         window.player.go_to(int(sys.argv[2]) % window.player.length)
+    if "--run-all" in sys.argv:
+        window.run_all()
     app.processEvents()
     window.grab().save(sys.argv[1] if len(sys.argv) > 1 else "screenshot.png")
 

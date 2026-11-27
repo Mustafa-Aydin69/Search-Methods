@@ -13,6 +13,7 @@ from core.map_loader import MapData
 from core.runner import run_search
 from core.search import SearchAlgorithm, SearchResult
 from core.trace import SearchStep, Trace
+from ui.comparison_table import ComparisonTable
 from ui.fringe_panel import FringePanel
 from ui.map_view import MapLegend, MapView
 from ui.player_controls import PlayerControls
@@ -66,10 +67,11 @@ class SimulatorWindow(QMainWindow):
         self.result_card.body.addWidget(self.result_panel)
         self.result_card.body.addStretch(1)
         self.comparison_card = Card("Toplu karşılaştırma (BDS hariç)")
-        self.comparison_summary = QLabel("Sonuçlar için \"Tümünü çalıştır ve karşılaştır\" butonuna bas.")
-        self.comparison_summary.setObjectName("muted")
-        self.comparison_card.body.addWidget(self.comparison_summary)
-        self.comparison_card.body.addStretch(1)
+        self.comparison_hint = QLabel("Tablo, \"Tümünü çalıştır ve karşılaştır\" ile beş algoritma bitince dolar.")
+        self.comparison_hint.setObjectName("muted")
+        self.comparison_table = ComparisonTable()
+        self.comparison_card.body.addWidget(self.comparison_hint)
+        self.comparison_card.body.addWidget(self.comparison_table, 1)
         for card in (self.result_card, self.comparison_card):
             card.setMinimumHeight(210)
         bottom.addWidget(self.result_card, 4)
@@ -123,9 +125,9 @@ class SimulatorWindow(QMainWindow):
         self._show_comparison()
 
     def _show_comparison(self) -> None:
-        self.comparison_summary.setText(
-            f"{len(self.comparison_results)} algoritma çalıştırıldı: "
-            + ", ".join(r.algorithm for r in self.comparison_results))
+        # Filled in one go only after every run has finished, as the assignment asks.
+        self.comparison_hint.hide()
+        self.comparison_table.show_results(self.comparison_results)
 
     def load_trace(self, trace: Trace) -> None:
         self.player.load(trace)
