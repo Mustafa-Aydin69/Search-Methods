@@ -1,4 +1,7 @@
-"""Simulator screen: map and player on the left, fringe on the right, results below."""
+"""Simulator screen: map and player on the left, fringe and result on the right.
+
+The comparison table opens in its own window so the map keeps the full height.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,7 @@ from core.map_loader import MapData
 from core.runner import DEFAULT_MIN_DURATION, run_search
 from core.search import SearchAlgorithm, SearchResult
 from core.trace import SearchStep, Trace
-from ui.comparison_table import ComparisonTable
+from ui.comparison_dialog import ComparisonDialog
 from ui.fringe_panel import FringePanel
 from ui.map_view import MapLegend, MapView
 from ui.player_controls import PlayerControls
@@ -32,7 +35,7 @@ class SimulatorWindow(QMainWindow):
         self.comparison_results: list[SearchResult] = []
         problem = map_data.problem
         self.setWindowTitle("Arama Algoritmaları Simülatörü")
-        self.resize(1360, 860)
+        self.resize(1440, 900)
 
         root = QWidget()
         self.setCentralWidget(root)
@@ -56,27 +59,22 @@ class SimulatorWindow(QMainWindow):
         self.fringe_card = Card("Fringe")
         self.fringe_panel = FringePanel()
         self.fringe_card.body.addWidget(self.fringe_panel, 1)
-        middle.addWidget(self.map_card, 7)
-        middle.addWidget(self.fringe_card, 4)
-        layout.addLayout(middle, 1)
 
-        bottom = QHBoxLayout()
-        bottom.setSpacing(14)
         self.result_card = Card("Algoritma çıktısı")
         self.result_panel = ResultPanel()
         self.result_card.body.addWidget(self.result_panel)
-        self.result_card.body.addStretch(1)
-        self.comparison_card = Card("Toplu karşılaştırma (BDS hariç)")
-        self.comparison_hint = QLabel("Tablo, \"Tümünü çalıştır ve karşılaştır\" ile beş algoritma bitince dolar.")
-        self.comparison_hint.setObjectName("muted")
-        self.comparison_table = ComparisonTable()
-        self.comparison_card.body.addWidget(self.comparison_hint)
-        self.comparison_card.body.addWidget(self.comparison_table, 1)
-        for card in (self.result_card, self.comparison_card):
-            card.setMinimumHeight(210)
-        bottom.addWidget(self.result_card, 4)
-        bottom.addWidget(self.comparison_card, 7)
-        layout.addLayout(bottom)
+
+        right = QVBoxLayout()
+        right.setSpacing(14)
+        right.addWidget(self.fringe_card, 1)
+        right.addWidget(self.result_card)
+
+        middle.addWidget(self.map_card, 7)
+        middle.addLayout(right, 4)
+        layout.addLayout(middle, 1)
+
+        self.comparison_dialog = ComparisonDialog(self)
+        self.comparison_table = self.comparison_dialog.table
 
         for algo in algorithms:
             self.algorithm_combo.addItem(algo.name)
@@ -127,8 +125,7 @@ class SimulatorWindow(QMainWindow):
 
     def _show_comparison(self) -> None:
         # Filled in one go only after every run has finished, as the assignment asks.
-        self.comparison_hint.hide()
-        self.comparison_table.show_results(self.comparison_results)
+        self.comparison_dialog.show_results(self.comparison_results)
 
     def load_trace(self, trace: Trace) -> None:
         self.player.load(trace)

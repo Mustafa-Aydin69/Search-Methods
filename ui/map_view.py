@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from enum import Enum
 
 from PySide6.QtCore import QRectF, Qt
@@ -15,10 +16,9 @@ from core.graph import Graph
 from core.trace import SearchStep, StepKind
 from ui import theme
 
-# Stretched vertically so labels under close vertical neighbours (Lugoj-Mehadia) do not collide.
-_SCALE_X = 1.7
-_SCALE_Y = 2.3
-_RADIUS = 13
+# Equal scales keep the map's true shape, so fitInView can fill the card evenly.
+_SCALE = 1.0
+_RADIUS = 10
 
 
 class NodeState(Enum):
@@ -41,33 +41,56 @@ _STYLE = {
 }
 
 
+# Candidate label sides as screen angles (y grows downward).
+_SIDES = {"below": math.pi / 2, "right": 0.0, "left": math.pi, "above": -math.pi / 2}
+
+
+def _label_side(road_angles: list[float]) -> str:
+    """Side whose direction is farthest from every road leaving the node."""
+    def clearance(side: float) -> float:
+        return min((abs(math.remainder(side - a, math.tau)) for a in road_angles), default=math.pi)
+    return max(_SIDES, key=lambda side: clearance(_SIDES[side]))
+
+
 class _NodeItem:
-    def __init__(self, scene: QGraphicsScene, name: str, x: float, y: float, h: float | None) -> None:
+    def __init__(self, scene: QGraphicsScene, name: str, x: float, y: float, h: float | None,
+                 road_angles: list[float]) -> None:
         r = _RADIUS
         self.circle = QGraphicsEllipseItem(x - r, y - r, 2 * r, 2 * r)
         self.circle.setZValue(2)
         scene.addItem(self.circle)
 
+        # Name with the h value under it, placed on the side free of roads so it
+        # never covers a road or its cost label.
         self.label = QGraphicsSimpleTextItem(name)
-        self.label.setFont(QFont(theme.BODY_FONT, 9, QFont.Weight.DemiBold))
+        self.label.setFont(QFont(theme.BODY_FONT, 7, QFont.Weight.Bold))
         self.label.setBrush(QColor(theme.INK))
-        width = self.label.boundingRect().width()
-        self.label.setPos(x - width / 2, y + r + 2)
-        self.label.setZValue(3)
-        scene.addItem(self.label)
+        self.h_label = QGraphicsSimpleTextItem(f"h={h:g}" if h is not None else "")
+        self.h_label.setFont(QFont(theme.MONO_FONT, 6))
+        self.h_label.setBrush(QColor(theme.INK_SOFT))
 
-        self.h_label = None
-        if h is not None:
-            self.h_label = QGraphicsSimpleTextItem(f"h={h:g}")
-            self.h_label.setFont(QFont(theme.MONO_FONT, 8))
-            self.h_label.setBrush(QColor(theme.INK_SOFT))
-            hw = self.h_label.boundingRect().width()
-            self.h_label.setPos(x - hw / 2, y + r + 16)
-            self.h_label.setZValue(3)
-            scene.addItem(self.h_label)
+        nw, nh = self.label.boundingRect().width(), self.label.boundingRect().height()
+        hw, hh = self.h_label.boundingRect().width(), self.h_label.boundingRect().height()
+        block_w, block_h = max(nw, hw), nh + hh - 2
+        side = _label_side(road_angles)
+        gap = r + 6  # clears the start and goal rings too
+        if side == "below":
+            left, top = x - block_w / 2, y + gap
+        elif side == "above":
+            left, top = x - block_w / 2, y - gap - block_h
+        elif side == "right":
+            left, top = x + gap, y - block_h / 2
+        else:
+            left, top = x - gap - block_w, y - block_h / 2
+        align_right = side == "left"
+        self.label.setPos(left + (block_w - nw if align_right else (block_w - nw) / 2 if side in ("below", "above") else 0), top)
+        self.h_label.setPos(left + (block_w - hw if align_right else (block_w - hw) / 2 if side in ("below", "above") else 0), top + nh - 2)
+        for item in (self.label, self.h_label):
+            item.setZValue(3)
+            scene.addItem(item)
 
         # Goal gets a red dashed ring that stays visible whatever the node's state.
-        self.goal_ring = QGraphicsEllipseItem(x - r - 5, y - r - 5, 2 * r + 10, 2 * r + 10)
+        self.goal_ring = QGraphicsEllipseItem(x - r - 4, y - r - 4, 2 * r + 8, 2 * r + 8)
         pen = QPen(QColor(theme.DANGER), 2.5, Qt.PenStyle.DashLine)
         self.goal_ring.setPen(pen)
         self.goal_ring.setBrush(Qt.BrushStyle.NoBrush)
@@ -75,7 +98,7 @@ class _NodeItem:
         self.goal_ring.setVisible(False)
         scene.addItem(self.goal_ring)
 
-        self.start_ring = QGraphicsEllipseItem(x - r - 5, y - r - 5, 2 * r + 10, 2 * r + 10)
+        self.start_ring = QGraphicsEllipseItem(x - r - 4, y - r - 4, 2 * r + 8, 2 * r + 8)
         self.start_ring.setPen(QPen(QColor(theme.INK), 2.5))
         self.start_ring.setBrush(Qt.BrushStyle.NoBrush)
         self.start_ring.setZValue(1)
@@ -95,10 +118,16 @@ class _EdgeItem:
         scene.addItem(self.line)
 
         text = QGraphicsSimpleTextItem(f"{cost:g}")
-        text.setFont(QFont(theme.MONO_FONT, 8))
+        text.setFont(QFont(theme.MONO_FONT, 6))
         text.setBrush(QColor(theme.INK_SOFT))
         rect = text.boundingRect()
         mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+        # Nudge the label off the line, perpendicular to it, so the road stays visible.
+        length = math.hypot(p2[0] - p1[0], p2[1] - p1[1]) or 1.0
+        nx, ny = -(p2[1] - p1[1]) / length, (p2[0] - p1[0]) / length
+        if ny > 0 or (ny == 0 and nx < 0):
+            nx, ny = -nx, -ny  # always to the upper/right side
+        mx, my = mx + nx * 7, my + ny * 7
         box = QGraphicsRectItem(QRectF(mx - rect.width() / 2 - 3, my - rect.height() / 2 - 1,
                                        rect.width() + 6, rect.height() + 2))
         box.setBrush(QColor(theme.CARD))
@@ -112,7 +141,7 @@ class _EdgeItem:
 
     def set_highlight(self, level: int) -> None:
         """0 = normal, 1 = path being explored, 2 = final path."""
-        color, width = {0: (theme.MUTED, 1.6), 1: (theme.ROUTE, 3.0), 2: (theme.ROUTE, 7.0)}[level]
+        color, width = {0: (theme.MUTED, 1.2), 1: (theme.ROUTE, 2.5), 2: (theme.ROUTE, 5.0)}[level]
         pen = QPen(QColor(color), width)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         self.line.setPen(pen)
@@ -133,7 +162,7 @@ class MapView(QGraphicsView):
 
         def to_scene(name: str) -> tuple[float, float]:
             x, y = graph.position(name)
-            return x * _SCALE_X, -y * _SCALE_Y  # map y grows upward, screen y downward
+            return x * _SCALE, -y * _SCALE  # map y grows upward, screen y downward
 
         self._edges: dict[frozenset[str], _EdgeItem] = {}
         for a, b, cost in graph.edges():
@@ -142,11 +171,12 @@ class MapView(QGraphicsView):
         self._nodes: dict[str, _NodeItem] = {}
         for name in graph.nodes:
             x, y = to_scene(name)
-            self._nodes[name] = _NodeItem(self._scene, name, x, y, (heuristic or {}).get(name))
+            angles = [math.atan2(to_scene(nb.name)[1] - y, to_scene(nb.name)[0] - x) for nb in graph.neighbors(name)]
+            self._nodes[name] = _NodeItem(self._scene, name, x, y, (heuristic or {}).get(name), angles)
         self._nodes[start].start_ring.setVisible(True)
         self._nodes[goal].goal_ring.setVisible(True)
 
-        self._scene.setSceneRect(self._scene.itemsBoundingRect().adjusted(-20, -20, 20, 20))
+        self._scene.setSceneRect(self._scene.itemsBoundingRect().adjusted(-8, -8, 8, 8))
         self.reset()
 
     def reset(self) -> None:

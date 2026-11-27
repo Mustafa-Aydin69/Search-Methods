@@ -30,6 +30,8 @@ def main() -> None:
         window.player.go_to(int(sys.argv[2]) % window.player.length)
     if "--run-all" in sys.argv:
         window.run_all()
+        app.processEvents()
+        window.comparison_dialog.grab().save(sys.argv[1].replace(".png", "_comparison.png"))
     app.processEvents()
     window.grab().save(sys.argv[1] if len(sys.argv) > 1 else "screenshot.png")
 

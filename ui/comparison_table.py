@@ -22,6 +22,7 @@ class ComparisonTable(QTableWidget):
         self.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.setWordWrap(True)
         self.setShowGrid(False)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # read-only: no focus box on the first cell
         header = self.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)  # full path, never cut
