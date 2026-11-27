@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arama Algoritmaları</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF0E8;
+    --paper-deep: #E1E5D9;
+    --ink: #16233A;
+    --ink-soft: #55627A;
+    --route: #E0A100;
+    --frontier: #3E7CB1;
+    --muted: #A9B3A4;
+
+    --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+    --body: "Public Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 16px/1.6 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--route); outline-offset: 3px; border-radius: 4px; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 0; border-bottom: 1px solid var(--paper-deep);
+    font: 500 13px/1 var(--mono); color: var(--ink-soft);
+    letter-spacing: .02em;
+  }
+  .topbar strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px; align-items: center; padding: 56px 0 64px;
+  }
+  .eyebrow {
+    font: 600 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em;
+    color: var(--frontier); margin: 0 0 20px;
+  }
+  h1 {
+    font: 800 clamp(52px, 7.4vw, 96px)/.9 var(--display);
+    text-transform: uppercase; letter-spacing: -.005em; margin: 0 0 24px;
+  }
+  h1 .via { color: var(--route); }
+  .lede { font-size: 18px; color: var(--ink-soft); max-width: 42ch; margin: 0 0 32px; }
+  .lede b { color: var(--ink); font-weight: 600; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 600 15px/1 var(--body); padding: 16px 22px; border-radius: 6px;
+    text-decoration: none; cursor: pointer; border: 2px solid var(--ink);
+    transition: transform .15s ease, background .15s ease, color .15s ease;
+  }
+  .btn-primary { background: var(--ink); color: var(--paper); }
+  .btn-primary:hover { background: var(--route); border-color: var(--route); color: var(--ink); }
+  .btn-ghost { background: transparent; color: var(--ink); }
+  .btn-ghost:hover { background: var(--ink); color: var(--paper); }
+  .btn:active { transform: translateY(1px); }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* ---------- live map ---------- */
+  .map-card {
+    background: #F7F8F3; border: 1px solid var(--paper-deep); border-radius: 10px;
+    overflow: hidden; box-shadow: 0 1px 0 var(--paper-deep), 0 24px 48px -32px rgba(22,35,58,.35);
+  }
+  .map-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--paper-deep);
+    font: 500 12px/1.3 var(--mono); color: var(--ink-soft);
+  }
+  .map-head .algo { color: var(--ink); font-weight: 600; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--route); margin-right: 8px; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  svg.map { display: block; width: 100%; height: auto; }
+  .edge { stroke: var(--muted); stroke-width: 1.4; transition: stroke .3s, stroke-width .3s; }
+  .edge.on-path { stroke: var(--route); stroke-width: 5; stroke-linecap: round; }
+  .cost { font: 500 9px var(--mono); fill: var(--ink-soft); }
+  .node circle { fill: #F7F8F3; stroke: var(--ink); stroke-width: 1.6; transition: fill .3s, stroke .3s, r .3s; }
+  .node text { font: 600 10px var(--body); fill: var(--ink); pointer-events: none; }
+  .node.frontier circle { stroke: var(--frontier); stroke-width: 3; }
+  .node.closed circle { fill: var(--ink); }
+  .node.current circle { fill: var(--route); stroke: var(--ink); r: 9; }
+  .node.goal circle { fill: var(--paper); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 3 2; }
+  .node.on-path circle { fill: var(--route); stroke: var(--ink); }
+
+  .fringe {
+    border-top: 1px solid var(--paper-deep); padding: 12px 16px 14px;
+    font: 400 12px/1.5 var(--mono); min-height: 74px;
+  }
+  .fringe .label { color: var(--ink-soft); text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+  .fringe .step { color: var(--ink); font-weight: 600; margin: 2px 0 6px; }
+  .fringe ol { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .fringe li { padding: 2px 8px; border: 1px solid var(--frontier); color: var(--frontier); border-radius: 999px; white-space: nowrap; }
+  .fringe li:first-child { background: var(--frontier); color: #fff; }
+
+  /* ---------- algorithms ---------- */
+  .algos { padding: 56px 0 72px; border-top: 1px solid var(--paper-deep); }
+  .section-title {
+    font: 800 clamp(32px, 4vw, 44px)/1 var(--display); text-transform: uppercase; margin: 0 0 8px;
+  }
+  .section-sub { color: var(--ink-soft); margin: 0 0 32px; max-width: 60ch; }
+  .algo-table { width: 100%; border-collapse: collapse; }
+  .algo-table th {
+    text-align: left; font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ink-soft); padding: 0 12px 12px 0; border-bottom: 2px solid var(--ink);
+  }
+  .algo-table td { padding: 16px 12px 16px 0; border-bottom: 1px solid var(--paper-deep); vertical-align: top; }
+  .algo-table .name { font: 800 26px/1 var(--display); white-space: nowrap; }
+  .algo-table .full { display: block; font: 400 12px/1.4 var(--body); color: var(--ink-soft); margin-top: 4px; }
+  .algo-table code { font: 400 13px var(--mono); background: var(--paper-deep); padding: 1px 6px; border-radius: 4px; }
+  .tag { font: 600 11px/1 var(--mono); padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+  .tag.yes { background: var(--ink); color: var(--paper); }
+  .tag.no { border: 1px solid var(--muted); color: var(--ink-soft); }
+
+  footer { padding: 24px 0 40px; font: 400 12px/1.5 var(--mono); color: var(--ink-soft); border-top: 1px solid var(--paper-deep); }
+
+  /* ---------- how-it-works dialog ---------- */
+  dialog {
+    width: min(760px, calc(100% - 32px)); max-height: calc(100vh - 48px);
+    padding: 0; border: none; border-radius: 12px; background: var(--paper); color: var(--ink);
+    box-shadow: 0 40px 80px -20px rgba(22,35,58,.5);
+  }
+  dialog::backdrop { background: rgba(22,35,58,.55); }
+  .dlg-head {
+    position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 28px; background: var(--ink); color: var(--paper);
+  }
+  .dlg-head h2 { font: 800 30px/1 var(--display); text-transform: uppercase; margin: 0; }
+  .close-btn {
+    background: none; border: 1px solid rgba(238,240,232,.4); color: var(--paper);
+    font: 500 13px var(--body); padding: 8px 12px; border-radius: 6px; cursor: pointer;
+  }
+  .close-btn:hover { border-color: var(--route); color: var(--route); }
+  .dlg-body { padding: 8px 28px 28px; }
+  .dlg-body h3 {
+    font: 600 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .12em;
+    color: var(--frontier); margin: 28px 0 12px;
+  }
+  .dlg-body p { margin: 0 0 12px; }
+  .steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--paper-deep); }
+  .steps li::before {
+    content: counter(s); font: 800 24px/1 var(--display); color: var(--route);
+  }
+  .steps b { display: block; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .legend div { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .sw { width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid var(--ink); flex: none; }
+  .note { background: var(--paper-deep); border-left: 4px solid var(--route); padding: 14px 16px; border-radius: 0 6px 6px 0; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 880px) {
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 36px; }
+    .algo-table thead { display: none; }
+    .algo-table tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 16px 0; border-bottom: 1px solid var(--paper-deep); }
+    .algo-table td { padding: 0; border: none; }
+    .algo-table td.desc, .algo-table td.fr { grid-column: 1 / -1; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 16px; }
+    .topbar span:last-child { display: none; }
+    .btn { flex: 1 1 100%; justify-content: center; }
+    .dlg-body, .dlg-head { padding-left: 18px; padding-right: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="topbar">
+    <span><strong>Arama Algoritmaları</strong> · Yapay Zekâya Giriş · Proje 3</span>
+    <span>UCS · IDS · BDS · A* · SMA* · RBFS</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Romanya haritası · Arad → Bükreş</p>
+        <h1>Aynı yol,<br><span class="via">altı</span> farklı<br>arayış.</h1>
+        <p class="lede">
+          Altı arama algoritmasını aynı harita üzerinde adım adım izle.
+          Hangi şehrin seçildiğini, fringe'te kimin beklediğini ve
+          sonunda <b>hangi yolun kaça mal olduğunu</b> gör.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="simulator.html">
+            Simülatörü aç
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <button class="btn btn-ghost" type="button" id="openHow">Nasıl çalışır?</button>
+        </div>
+      </div>
+
+      <figure class="map-card" aria-label="A* algoritmasının Arad'dan Bükreş'e arama yaptığı canlı örnek">
+        <div class="map-head">
+          <span><span class="live-dot" aria-hidden="true"></span>Canlı örnek: <span class="algo">A*</span> · f(n) = g(n) + h(n)</span>
+          <span id="stepCounter">Adım 0</span>
+        </div>
+        <svg class="map" id="map" viewBox="60 8 540 340" role="img" aria-hidden="true"></svg>
+        <div class="fringe" aria-live="off">
+          <div class="label">Fringe (f değerine göre)</div>
+          <div class="step" id="stepText">Arad fringe'e eklendi.</div>
+          <ol id="fringeList"></ol>
+        </div>
+      </figure>
+    </section>
+
+    <section class="algos" aria-labelledby="algosTitle">
+      <h2 class="section-title" id="algosTitle">Altı algoritma, bir problem</h2>
+      <p class="section-sub">
+        Hepsi aynı başlangıç, hedef, bağlantı ve maliyetlerle çalışır.
+        A*, SMA* ve RBFS aynı sezgisel fonksiyonu kullanır: Bükreş'e kuş uçuşu mesafe.
+      </p>
+      <table class="algo-table">
+        <thead>
+          <tr><th>Algoritma</th><th>Nasıl seçer</th><th>Fringe'te ne görürsün</th><th>En ucuz yol</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name">UCS<span class="full">Uniform Cost Search</span></td>
+            <td class="desc">Başlangıçtan en az maliyetle ulaşılan şehri açar.</td>
+            <td class="fr">Öncelik kuyruğu, <code>g(n)</code> değerine göre</td>
+            <td><span class="tag yes">Garanti</span></td>
+          </tr>
+          <tr>
+            <td class="name">IDS<span class="full">Iterative Deepening Search</span></td>
+            <td class="desc">Derinlik sınırını 0, 1, 2… diye artırarak derinlemesine arar.</td>
+            <td class="fr">Yığın ve şu anki derinlik sınırı</td>
+            <td><span class="tag no">En az adım</span></td>
+          </tr>
+          <tr>
+            <td class="name">BDS<span class="full">Bidirectional Search</span></td>
+            <td class="desc">Bir arama Arad'dan, biri Bükreş'ten başlar; ortada buluşurlar.</td>
+            <td class="fr">İki ayrı fringe: ileri ve geri</td>
+            <td><span class="tag no">Duruma bağlı</span></td>
+          </tr>
+          <tr>
+            <td class="name">A*<span class="full">A-Star</span></td>
+            <td class="desc">Gelinen maliyet ile hedefe kalan tahmini toplar, en küçüğünü açar.</td>
+            <td class="fr">Öncelik kuyruğu, <code>f = g + h</code></td>
+            <td><span class="tag yes">Garanti</span></td>
+          </tr>
+          <tr>
+            <td class="name">SMA*<span class="full">Simplified Memory-Bounded A*</span></td>
+            <td class="desc">A* gibi çalışır, bellek dolunca en kötü yaprağı unutup değerini ebeveynine yazar.</td>
+            <td class="fr">Sınırlı boyutlu kuyruk, unutulan düğümler</td>
+            <td><span class="tag yes">Bellek yeterse</span></td>
+          </tr>
+          <tr>
+            <td class="name">RBFS<span class="full">Recursive Best-First Search</span></td>
+            <td class="desc">Özyinelemeli ilerler; en iyi alternatifi aklında tutup gerekirse geri döner.</td>
+            <td class="fr">Arama yığını, <code>f_limit</code> ve bekleyen alternatifler</td>
+            <td><span class="tag yes">Garanti</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>Yapay Zekâya Giriş · 3. Proje · Arama algoritmaları simülatörü</footer>
+</div>
+
+<dialog id="howDialog" aria-labelledby="howTitle">
+  <div class="dlg-head">
+    <h2 id="howTitle">Nasıl çalışır?</h2>
+    <button class="close-btn" type="button" id="closeHow">Kapat</button>
+  </div>
+  <div class="dlg-body">
+    <h3>Problem</h3>
+    <p>
+      Romanya'daki 20 şehir ve aralarındaki yollar bir graf olarak verilir.
+      Kenarlardaki sayılar kilometre cinsinden yol maliyetidir. Amaç Arad'dan Bükreş'e gitmek.
+      Sezgisel değer <code>h(n)</code>, bir şehirden Bükreş'e kuş uçuşu mesafedir.
+    </p>
+
+    <h3>Kullanım</h3>
+    <ol class="steps">
+      <li><span><b>Algoritmayı seç.</b> Üst menüden altı algoritmadan birini seç.</span></li>
+      <li><span><b>Adım adım ilerle.</b> İleri ve geri butonlarıyla tek tek ilerle ya da otomatik oynat ve hızı ayarla.</span></li>
+      <li><span><b>Fringe panelini izle.</b> Her adımda bekleyen düğümler sırasıyla ve seçimde kullanılan değerle listelenir.</span></li>
+      <li><span><b>Sonucu oku.</b> Arama bitince bulunan yol, toplam maliyet ve çalışma süresi gösterilir. Yol yoksa "Çözüm yok" yazar.</span></li>
+      <li><span><b>Karşılaştır.</b> "Tümünü çalıştır" ile BDS hariç beş algoritmanın yolu, maliyeti ve süresi tek tabloda yan yana gelir.</span></li>
+    </ol>
+
+    <h3>Haritadaki renkler</h3>
+    <div class="legend">
+      <div><span class="sw" style="background:var(--route)"></span>Şu an açılan düğüm</div>
+      <div><span class="sw" style="border:3px solid var(--frontier);background:#F7F8F3"></span>Fringe'te bekleyen düğüm</div>
+      <div><span class="sw" style="background:var(--ink)"></span>Daha önce açılmış düğüm</div>
+      <div><span class="sw" style="border-style:dashed;border-width:3px"></span>Hedef: Bükreş</div>
+    </div>
+
+    <h3>Süre nasıl ölçülür?</h3>
+    <p class="note">
+      Algoritma önce animasyon olmadan tek seferde çalışır ve süresi o anda ölçülür.
+      Bu sırada her adım kaydedilir; ekranda izlediğin şey bu kaydın tekrarıdır.
+      Bu yüzden animasyon beklemeleri ve senin adımlar arasında geçirdiğin süre ölçüme girmez.
+    </p>
+  </div>
+</dialog>
+
+<script>
+  // Romania road map (AIMA). Coordinates are map positions with y pointing up.
+  const CITIES = {
+    Arad:[91,492], Bucharest:[400,327], Craiova:[253,288], Drobeta:[165,299], Eforie:[562,293],
+    Fagaras:[305,449], Giurgiu:[375,270], Hirsova:[534,350], Iasi:[473,506], Lugoj:[165,379],
+    Mehadia:[168,339], Neamt:[406,537], Oradea:[131,571], Pitesti:[320,368], Rimnicu:[233,410],
+    Sibiu:[207,457], Timisoara:[94,410], Urziceni:[456,350], Vaslui:[509,444], Zerind:[108,531]
+  };
+  const EDGES = [
+    ['Arad','Zerind',75],['Arad','Sibiu',140],['Arad','Timisoara',118],['Zerind','Oradea',71],
+    ['Oradea','Sibiu',151],['Timisoara','Lugoj',111],['Lugoj','Mehadia',70],['Mehadia','Drobeta',75],
+    ['Drobeta','Craiova',120],['Craiova','Rimnicu',146],['Craiova','Pitesti',138],['Sibiu','Fagaras',99],
+    ['Sibiu','Rimnicu',80],['Rimnicu','Pitesti',97],['Fagaras','Bucharest',211],['Pitesti','Bucharest',101],
+    ['Bucharest','Giurgiu',90],['Bucharest','Urziceni',85],['Urziceni','Hirsova',98],['Hirsova','Eforie',86],
+    ['Urziceni','Vaslui',142],['Vaslui','Iasi',92],['Iasi','Neamt',87]
+  ];
+  // Straight-line distance to Bucharest.
+  const H = {
+    Arad:366, Bucharest:0, Craiova:160, Drobeta:242, Eforie:161, Fagaras:176, Giurgiu:77, Hirsova:151,
+    Iasi:226, Lugoj:244, Mehadia:241, Neamt:234, Oradea:380, Pitesti:100, Rimnicu:193, Sibiu:253,
+    Timisoara:329, Urziceni:80, Vaslui:199, Zerind:374
+  };
+  const START = 'Arad', GOAL = 'Bucharest';
+
+  const adj = {};
+  for (const c in CITIES) adj[c] = [];
+  for (const [a, b, w] of EDGES) { adj[a].push([b, w]); adj[b].push([a, w]); }
+
+  // Steps are recorded up front so the animation only replays them.
+  function recordAStar() {
+    const steps = [];
+    let open = [{ n: START, g: 0, f: H[START], path: [START] }];
+    const closed = new Set();
+    const byF = (a, b) => a.f - b.f || a.n.localeCompare(b.n);
+
+    while (open.length) {
+      open.sort(byF);
+      const cur = open.shift();
+      if (closed.has(cur.n)) continue;
+      if (cur.n === GOAL) {
+        steps.push({ cur, open: [...open], closed: [...closed], done: true });
+        return steps;
+      }
+      closed.add(cur.n);
+      for (const [nb, w] of adj[cur.n]) {
+        if (closed.has(nb)) continue;
+        const g = cur.g + w;
+        open.push({ n: nb, g, f: g + H[nb], path: [...cur.path, nb] });
+      }
+      open.sort(byF);
+      steps.push({ cur, open: [...open], closed: [...closed], done: false });
+    }
+    return steps;
+  }
+
+  // ---------- draw map ----------
+  const svg = document.getElementById('map');
+  const NS = 'http://www.w3.org/2000/svg';
+  const pos = c => [CITIES[c][0], 600 - CITIES[c][1]];
+  const edgeEls = {}, nodeEls = {};
+  const edgeKey = (a, b) => [a, b].sort().join('|');
+
+  for (const [a, b, w] of EDGES) {
+    const [x1, y1] = pos(a), [x2, y2] = pos(b);
+    const line = document.createElementNS(NS, 'line');
+    Object.entries({ x1, y1, x2, y2, class: 'edge' }).forEach(([k, v]) => line.setAttribute(k, v));
+    svg.appendChild(line);
+    edgeEls[edgeKey(a, b)] = line;
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', (x1 + x2) / 2 + 3);
+    t.setAttribute('y', (y1 + y2) / 2 - 3);
+    t.setAttribute('class', 'cost');
+    t.textContent = w;
+    svg.appendChild(t);
+  }
+  for (const c in CITIES) {
+    const [x, y] = pos(c);
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'node' + (c === GOAL ? ' goal' : ''));
+    const circle = document.createElementNS(NS, 'circle');
+    circle.setAttribute('cx', x); circle.setAttribute('cy', y); circle.setAttribute('r', 6);
+    const label = document.createElementNS(NS, 'text');
+    label.setAttribute('x', x + 9); label.setAttribute('y', y + 4);
+    label.textContent = c;
+    g.append(circle, label);
+    svg.appendChild(g);
+    nodeEls[c] = g;
+  }
+
+  // ---------- replay ----------
+  const steps = recordAStar();
+  const stepText = document.getElementById('stepText');
+  const stepCounter = document.getElementById('stepCounter');
+  const fringeList = document.getElementById('fringeList');
+
+  function render(i) {
+    const s = steps[i];
+    const inFringe = new Set(s.open.map(o => o.n));
+    for (const c in nodeEls) {
+      const cls = ['node'];
+      if (c === GOAL) cls.push('goal');
+      if (s.closed.includes(c)) cls.push('closed');
+      if (inFringe.has(c)) cls.push('frontier');
+      if (c === s.cur.n) cls.push('current');
+      if (s.done && s.cur.path.includes(c)) cls.push('on-path');
+      nodeEls[c].setAttribute('class', cls.join(' '));
+    }
+    for (const k in edgeEls) edgeEls[k].classList.remove('on-path');
+    if (s.done) {
+      for (let j = 1; j < s.cur.path.length; j++) edgeEls[edgeKey(s.cur.path[j - 1], s.cur.path[j])].classList.add('on-path');
+    }
+
+    stepCounter.textContent = `Adım ${i + 1} / ${steps.length}`;
+    stepText.textContent = s.done
+      ? `Hedef bulundu: ${s.cur.path.join(' → ')} · maliyet ${s.cur.g}`
+      : `Açılan: ${s.cur.n} (f = ${s.cur.f})`;
+
+    // Show each city once, with its best f value, so the list stays readable.
+    const seen = new Set();
+    const items = s.done ? [] : s.open.filter(o => !seen.has(o.n) && seen.add(o.n)).slice(0, 6);
+    fringeList.innerHTML = items.map(o => `<li>${o.n} ${o.f}</li>`).join('');
+  }
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) {
+    render(steps.length - 1);
+  } else {
+    let i = 0;
+    const tick = () => {
+      render(i);
+      const last = i === steps.length - 1;
+      i = last ? 0 : i + 1;
+      setTimeout(tick, last ? 4000 : 1300);
+    };
+    tick();
+  }
+
+  // ---------- dialog ----------
+  const dlg = document.getElementById('howDialog');
+  document.getElementById('openHow').addEventListener('click', () => dlg.showModal());
+  document.getElementById('closeHow').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+</script>
+</body>
+</html>
