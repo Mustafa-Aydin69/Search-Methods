@@ -6,12 +6,16 @@ from PySide6.QtWidgets import (
     QComboBox, QHBoxLayout, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget,
 )
 
+from core.map_loader import MapData
+from ui.map_view import MapLegend, MapView
 from ui.widgets import Card
 
 
 class SimulatorWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, map_data: MapData) -> None:
         super().__init__()
+        self.map_data = map_data
+        problem = map_data.problem
         self.setWindowTitle("Arama Algoritmaları Simülatörü")
         self.resize(1360, 860)
 
@@ -25,7 +29,10 @@ class SimulatorWindow(QMainWindow):
 
         middle = QHBoxLayout()
         middle.setSpacing(14)
-        self.map_card = Card("Harita")
+        self.map_card = Card(f"Harita · {map_data.name} ({problem.start} → {problem.goal})")
+        self.map_view = MapView(problem.graph, problem.start, problem.goal, map_data.straight_line_distance)
+        self.map_card.body.addWidget(self.map_view, 1)
+        self.map_card.body.addWidget(MapLegend())
         self.fringe_card = Card("Fringe")
         middle.addWidget(self.map_card, 7)
         middle.addWidget(self.fringe_card, 4)
