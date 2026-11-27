@@ -1,0 +1,62 @@
+"""Simulator screen: map and player on the left, fringe on the right, results below."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QComboBox, QHBoxLayout, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget,
+)
+
+from ui.widgets import Card
+
+
+class SimulatorWindow(QMainWindow):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Arama Algoritmaları Simülatörü")
+        self.resize(1360, 860)
+
+        root = QWidget()
+        self.setCentralWidget(root)
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setSpacing(14)
+
+        layout.addLayout(self._build_header())
+
+        middle = QHBoxLayout()
+        middle.setSpacing(14)
+        self.map_card = Card("Harita")
+        self.fringe_card = Card("Fringe")
+        middle.addWidget(self.map_card, 7)
+        middle.addWidget(self.fringe_card, 4)
+        layout.addLayout(middle, 1)
+
+        bottom = QHBoxLayout()
+        bottom.setSpacing(14)
+        self.result_card = Card("Algoritma çıktısı")
+        self.comparison_card = Card("Toplu karşılaştırma (BDS hariç)")
+        bottom.addWidget(self.result_card, 4)
+        bottom.addWidget(self.comparison_card, 7)
+        layout.addLayout(bottom)
+
+    def _build_header(self) -> QVBoxLayout:
+        header = QVBoxLayout()
+        header.setSpacing(4)
+
+        row = QHBoxLayout()
+        title = QLabel("Arama Algoritmaları")
+        title.setObjectName("appTitle")
+        row.addWidget(title)
+        row.addStretch(1)
+
+        self.algorithm_combo = QComboBox()
+        row.addWidget(self.algorithm_combo)
+        self.run_all_button = QPushButton("Tümünü çalıştır ve karşılaştır")
+        self.run_all_button.setObjectName("primary")
+        row.addWidget(self.run_all_button)
+        header.addLayout(row)
+
+        self.description_label = QLabel("")
+        self.description_label.setObjectName("muted")
+        header.addWidget(self.description_label)
+        return header
