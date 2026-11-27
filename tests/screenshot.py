@@ -20,10 +20,16 @@ def main() -> None:
     window = SimulatorWindow(load_map(ROMANIA_MAP))
     window.show()
     if len(sys.argv) > 2:
-        # Optional: show step N of a UCS run to check node coloring.
+        # Optional: show step N of an algorithm run (ucs, bds, rbfs) for visual checks.
+        from algorithms.bds import BidirectionalSearch
+        from algorithms.rbfs import RecursiveBestFirstSearch
         from algorithms.ucs import UniformCostSearch
+        from core.heuristic import TableHeuristic
         from core.runner import run_search
-        trace = run_search(UniformCostSearch(), window.map_data.problem).trace
+        h = TableHeuristic("sld", window.map_data.straight_line_distance)
+        algo = {"ucs": UniformCostSearch(), "bds": BidirectionalSearch(),
+                "rbfs": RecursiveBestFirstSearch(h)}[sys.argv[3] if len(sys.argv) > 3 else "ucs"]
+        trace = run_search(algo, window.map_data.problem).trace
         window.load_trace(trace)
         window.player.go_to(int(sys.argv[2]) % len(trace))
     app.processEvents()
