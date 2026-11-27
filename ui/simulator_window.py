@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (
 )
 
 from core.map_loader import MapData
+from core.runner import run_search
+from core.search import SearchAlgorithm, SearchResult
 from core.trace import SearchStep, Trace
 from ui.fringe_panel import FringePanel
 from ui.map_view import MapLegend, MapView
@@ -16,9 +18,11 @@ from ui.widgets import Card
 
 
 class SimulatorWindow(QMainWindow):
-    def __init__(self, map_data: MapData) -> None:
+    def __init__(self, map_data: MapData, algorithms: list[SearchAlgorithm]) -> None:
         super().__init__()
         self.map_data = map_data
+        self.algorithms = algorithms
+        self.results: dict[str, SearchResult] = {}
         problem = map_data.problem
         self.setWindowTitle("Arama Algoritmaları Simülatörü")
         self.resize(1360, 860)
@@ -57,6 +61,11 @@ class SimulatorWindow(QMainWindow):
         bottom.addWidget(self.comparison_card, 7)
         layout.addLayout(bottom)
 
+        for algo in algorithms:
+            self.algorithm_combo.addItem(algo.name)
+        self.algorithm_combo.currentIndexChanged.connect(self.select_algorithm)
+        self.select_algorithm(0)
+
     def _build_header(self) -> QVBoxLayout:
         header = QVBoxLayout()
         header.setSpacing(4)
@@ -78,6 +87,14 @@ class SimulatorWindow(QMainWindow):
         self.description_label.setObjectName("muted")
         header.addWidget(self.description_label)
         return header
+
+    def select_algorithm(self, index: int) -> None:
+        algo = self.algorithms[index]
+        self.description_label.setText(algo.description)
+        self.fringe_card.set_title(f"{algo.name} fringe")
+        result = run_search(algo, self.map_data.problem)
+        self.results[algo.name] = result
+        self.load_trace(result.trace)
 
     def load_trace(self, trace: Trace) -> None:
         self.player.load(trace)

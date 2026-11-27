@@ -49,7 +49,7 @@ class FringePanel(QScrollArea):
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-        self.viewport().setStyleSheet("background: transparent;")
+        self.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
         content = QWidget()
         content.setStyleSheet("background: transparent;")
         self._layout = QVBoxLayout(content)
