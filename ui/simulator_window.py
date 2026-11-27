@@ -18,6 +18,7 @@ from core.search import SearchAlgorithm, SearchResult
 from core.trace import SearchStep, Trace
 from ui.comparison_dialog import ComparisonDialog
 from ui.fringe_panel import FringePanel
+from ui.how_it_works_dialog import HowItWorksDialog
 from ui.map_view import MapLegend, MapView
 from ui.player_controls import PlayerControls
 from ui.result_panel import ResultPanel
@@ -80,6 +81,7 @@ class SimulatorWindow(QMainWindow):
             self.algorithm_combo.addItem(algo.name)
         self.algorithm_combo.currentIndexChanged.connect(self.select_algorithm)
         self.run_all_button.clicked.connect(self.run_all)
+        self.how_button.clicked.connect(self.show_how_it_works)
         self.select_algorithm(0)
 
     def _build_header(self) -> QVBoxLayout:
@@ -92,6 +94,8 @@ class SimulatorWindow(QMainWindow):
         row.addWidget(title)
         row.addStretch(1)
 
+        self.how_button = QPushButton("Nasıl çalışır?")
+        row.addWidget(self.how_button)
         self.algorithm_combo = QComboBox()
         row.addWidget(self.algorithm_combo)
         self.run_all_button = QPushButton("Tümünü çalıştır ve karşılaştır")
@@ -113,6 +117,10 @@ class SimulatorWindow(QMainWindow):
         self.current = result
         self.result_panel.show_pending(algo.name)
         self.load_trace(result.trace)
+
+    def show_how_it_works(self) -> None:
+        problem = self.map_data.problem
+        HowItWorksDialog(self.algorithms, problem.start, problem.goal, self).exec()
 
     def run_all(self) -> None:
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
