@@ -13,6 +13,7 @@ from core.trace import SearchStep, Trace
 from ui.fringe_panel import FringePanel
 from ui.map_view import MapLegend, MapView
 from ui.player_controls import PlayerControls
+from ui.result_panel import ResultPanel
 from ui.trace_player import TracePlayer
 from ui.widgets import Card
 
@@ -23,6 +24,7 @@ class SimulatorWindow(QMainWindow):
         self.map_data = map_data
         self.algorithms = algorithms
         self.results: dict[str, SearchResult] = {}
+        self.current: SearchResult | None = None
         problem = map_data.problem
         self.setWindowTitle("Arama Algoritmaları Simülatörü")
         self.resize(1360, 860)
@@ -56,7 +58,12 @@ class SimulatorWindow(QMainWindow):
         bottom = QHBoxLayout()
         bottom.setSpacing(14)
         self.result_card = Card("Algoritma çıktısı")
+        self.result_panel = ResultPanel()
+        self.result_card.body.addWidget(self.result_panel)
+        self.result_card.body.addStretch(1)
         self.comparison_card = Card("Toplu karşılaştırma (BDS hariç)")
+        for card in (self.result_card, self.comparison_card):
+            card.setMinimumHeight(210)
         bottom.addWidget(self.result_card, 4)
         bottom.addWidget(self.comparison_card, 7)
         layout.addLayout(bottom)
@@ -94,6 +101,8 @@ class SimulatorWindow(QMainWindow):
         self.fringe_card.set_title(f"{algo.name} fringe")
         result = run_search(algo, self.map_data.problem)
         self.results[algo.name] = result
+        self.current = result
+        self.result_panel.show_pending(algo.name)
         self.load_trace(result.trace)
 
     def load_trace(self, trace: Trace) -> None:
@@ -102,3 +111,8 @@ class SimulatorWindow(QMainWindow):
     def _on_step(self, index: int, step: SearchStep) -> None:
         self.map_view.show_step(step)
         self.fringe_panel.show_step(step)
+        if self.current is not None:
+            if index == self.player.length - 1:
+                self.result_panel.show_result(self.current)
+            else:
+                self.result_panel.show_pending(self.current.algorithm)
