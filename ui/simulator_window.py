@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox, QHBoxLayout, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget,
 )
 
+from core.comparison import run_comparison
 from core.map_loader import MapData
 from core.runner import run_search
 from core.search import SearchAlgorithm, SearchResult
@@ -25,6 +28,7 @@ class SimulatorWindow(QMainWindow):
         self.algorithms = algorithms
         self.results: dict[str, SearchResult] = {}
         self.current: SearchResult | None = None
+        self.comparison_results: list[SearchResult] = []
         problem = map_data.problem
         self.setWindowTitle("Arama Algoritmaları Simülatörü")
         self.resize(1360, 860)
@@ -62,6 +66,10 @@ class SimulatorWindow(QMainWindow):
         self.result_card.body.addWidget(self.result_panel)
         self.result_card.body.addStretch(1)
         self.comparison_card = Card("Toplu karşılaştırma (BDS hariç)")
+        self.comparison_summary = QLabel("Sonuçlar için \"Tümünü çalıştır ve karşılaştır\" butonuna bas.")
+        self.comparison_summary.setObjectName("muted")
+        self.comparison_card.body.addWidget(self.comparison_summary)
+        self.comparison_card.body.addStretch(1)
         for card in (self.result_card, self.comparison_card):
             card.setMinimumHeight(210)
         bottom.addWidget(self.result_card, 4)
@@ -71,6 +79,7 @@ class SimulatorWindow(QMainWindow):
         for algo in algorithms:
             self.algorithm_combo.addItem(algo.name)
         self.algorithm_combo.currentIndexChanged.connect(self.select_algorithm)
+        self.run_all_button.clicked.connect(self.run_all)
         self.select_algorithm(0)
 
     def _build_header(self) -> QVBoxLayout:
@@ -104,6 +113,19 @@ class SimulatorWindow(QMainWindow):
         self.current = result
         self.result_panel.show_pending(algo.name)
         self.load_trace(result.trace)
+
+    def run_all(self) -> None:
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.comparison_results = run_comparison(self.algorithms, self.map_data.problem)
+        finally:
+            QApplication.restoreOverrideCursor()
+        self._show_comparison()
+
+    def _show_comparison(self) -> None:
+        self.comparison_summary.setText(
+            f"{len(self.comparison_results)} algoritma çalıştırıldı: "
+            + ", ".join(r.algorithm for r in self.comparison_results))
 
     def load_trace(self, trace: Trace) -> None:
         self.player.load(trace)
