@@ -24,7 +24,8 @@ def main() -> None:
         from algorithms.ucs import UniformCostSearch
         from core.runner import run_search
         trace = run_search(UniformCostSearch(), window.map_data.problem).trace
-        window.map_view.show_step(trace[int(sys.argv[2])])
+        window.load_trace(trace)
+        window.player.go_to(int(sys.argv[2]) % len(trace))
     app.processEvents()
     window.grab().save(sys.argv[1] if len(sys.argv) > 1 else "screenshot.png")
 

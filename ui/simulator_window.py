@@ -7,7 +7,10 @@ from PySide6.QtWidgets import (
 )
 
 from core.map_loader import MapData
+from core.trace import SearchStep, Trace
 from ui.map_view import MapLegend, MapView
+from ui.player_controls import PlayerControls
+from ui.trace_player import TracePlayer
 from ui.widgets import Card
 
 
@@ -33,6 +36,11 @@ class SimulatorWindow(QMainWindow):
         self.map_view = MapView(problem.graph, problem.start, problem.goal, map_data.straight_line_distance)
         self.map_card.body.addWidget(self.map_view, 1)
         self.map_card.body.addWidget(MapLegend())
+
+        self.player = TracePlayer(self)
+        self.controls = PlayerControls(self.player)
+        self.map_card.body.addWidget(self.controls)
+        self.player.step_changed.connect(self._on_step)
         self.fringe_card = Card("Fringe")
         middle.addWidget(self.map_card, 7)
         middle.addWidget(self.fringe_card, 4)
@@ -67,3 +75,9 @@ class SimulatorWindow(QMainWindow):
         self.description_label.setObjectName("muted")
         header.addWidget(self.description_label)
         return header
+
+    def load_trace(self, trace: Trace) -> None:
+        self.player.load(trace)
+
+    def _on_step(self, index: int, step: SearchStep) -> None:
+        self.map_view.show_step(step)

@@ -53,7 +53,7 @@ QFrame#card {{
     border: 1px solid {PAPER_DEEP};
     border-radius: 10px;
 }}
-QFrame#card QWidget {{ background: transparent; }}
+QFrame#card QLabel, QFrame#card QSlider {{ background: transparent; }}
 QLabel#appTitle {{
     font-family: "{DISPLAY_FONT}";
     font-size: 26px;
