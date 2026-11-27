@@ -66,6 +66,13 @@ QLabel#cardTitle {{
     color: {FRONTIER};
     letter-spacing: 1px;
 }}
+QLabel#heroTitle {{
+    font-family: "{DISPLAY_FONT}";
+    font-size: 72px;
+    font-weight: 700;
+    line-height: 90%;
+}}
+QLabel#lede {{ font-size: 17px; color: {INK_SOFT}; }}
 QLabel#muted {{ color: {INK_SOFT}; }}
 QLabel#mono {{ font-family: "{MONO_FONT}"; }}
 QPushButton {{
