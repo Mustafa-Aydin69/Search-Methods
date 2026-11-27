@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,9 @@ from core.graph import Graph
 from core.heuristic import TableHeuristic
 from core.map_loader import load_map
 from core.problem import SearchProblem
+
+# UI tests render without opening windows.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 ROMANIA = Path(__file__).parent.parent / "data" / "romania.json"
 
@@ -37,3 +41,9 @@ def unreachable():
 @pytest.fixture
 def zero_h():
     return TableHeuristic("Sıfır", {n: 0 for n in "ABCD"})
+
+
+@pytest.fixture(scope="session")
+def qt_app():
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])

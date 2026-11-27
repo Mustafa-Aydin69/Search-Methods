@@ -1,13 +1,12 @@
 import pytest
-from PySide6.QtCore import QCoreApplication
 
 from core.trace import SearchStep, StepKind, Trace
 from ui.trace_player import TracePlayer
 
 
-@pytest.fixture(scope="module", autouse=True)
-def qt_app():
-    return QCoreApplication.instance() or QCoreApplication([])
+@pytest.fixture(autouse=True)
+def _qt(qt_app):
+    return qt_app
 
 
 def _trace(n):
