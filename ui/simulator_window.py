@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 
 from core.comparison import run_comparison
 from core.map_loader import MapData
-from core.runner import run_search
+from core.runner import DEFAULT_MIN_DURATION, run_search
 from core.search import SearchAlgorithm, SearchResult
 from core.trace import SearchStep, Trace
 from ui.comparison_table import ComparisonTable
@@ -110,7 +110,7 @@ class SimulatorWindow(QMainWindow):
         algo = self.algorithms[index]
         self.description_label.setText(algo.description)
         self.fringe_card.set_title(f"{algo.name} fringe")
-        result = run_search(algo, self.map_data.problem)
+        result = run_search(algo, self.map_data.problem, min_duration=DEFAULT_MIN_DURATION)
         self.results[algo.name] = result
         self.current = result
         self.result_panel.show_pending(algo.name)
@@ -119,7 +119,8 @@ class SimulatorWindow(QMainWindow):
     def run_all(self) -> None:
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            self.comparison_results = run_comparison(self.algorithms, self.map_data.problem)
+            self.comparison_results = run_comparison(
+                self.algorithms, self.map_data.problem, min_duration=DEFAULT_MIN_DURATION)
         finally:
             QApplication.restoreOverrideCursor()
         self._show_comparison()

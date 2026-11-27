@@ -27,8 +27,9 @@ class SearchResult:
     algorithm: str
     path: tuple[str, ...] | None
     cost: float | None
-    elapsed_seconds: float
+    elapsed_seconds: float  # average of `timing_runs` runs without recording
     trace: Trace
+    timing_runs: int = 1
 
     @property
     def found(self) -> bool:

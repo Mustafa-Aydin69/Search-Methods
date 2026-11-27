@@ -42,10 +42,17 @@ def test_result_has_path_cost_time_and_trace(problem):
     assert [s.kind for s in result.trace] == [StepKind.START, StepKind.GOAL]
 
 
-def test_timing_repeats_plus_one_recording_run(problem):
+def test_warm_up_plus_timed_runs_plus_one_recording_run(problem):
     algo = FixedPathAlgorithm()
-    run_search(algo, problem, timing_repeats=5)
-    assert algo.runs == 6
+    result = run_search(algo, problem, timing_repeats=5)
+    assert result.timing_runs == 5
+    assert algo.runs == 1 + 5 + 1
+
+
+def test_min_duration_repeats_fast_searches(problem):
+    result = run_search(FixedPathAlgorithm(), problem, min_duration=0.02)
+    assert result.timing_runs > 1
+    assert result.elapsed_seconds < 0.02  # reported time is the per-run average
 
 
 def test_no_solution_outcome():

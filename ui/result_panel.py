@@ -55,7 +55,8 @@ class ResultPanel(QWidget):
             value.setText("Arama bitince gösterilecek")
 
     def show_result(self, result: SearchResult) -> None:
-        self.time.setText(f"{format_seconds(result.elapsed_seconds)} s")
+        self.time.setText(f"{format_seconds(result.elapsed_seconds)} s "
+                          f"({result.timing_runs} çalıştırmaya göre)")
         if result.found:
             self._set_status(f"{result.algorithm}: çözüm bulundu", theme.EXAMINED)
             self.path.setText(format_path(result.path))
